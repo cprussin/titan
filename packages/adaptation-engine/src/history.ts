@@ -37,6 +37,29 @@ export const completedWeight = (result: ExerciseResult): number => {
 };
 
 /**
+ * The load actually added on a weighted bodyweight or timed-hold session, in the
+ * snapshot's unit — the {@link completedWeight} rule for added load: an absent
+ * set load was taken at the prescribed one (none means bodyweight alone), and
+ * the session's worked load is its lightest set. Throws when the snapshot
+ * carries no added load (a policy/prescription mismatch).
+ */
+export const completedAddedWeight = (result: ExerciseResult): number => {
+  const { prescription, sets } = result;
+  if (
+    prescription.type === "bodyweight" ||
+    prescription.type === "timed-hold"
+  ) {
+    const prescribed = prescription.addedWeight ?? 0;
+    const worked = sets.map((set) => set.addedWeight ?? prescribed);
+    return worked.length === 0 ? prescribed : Math.min(...worked);
+  } else {
+    throw new Error(
+      `completedAddedWeight expects a bodyweight or hold prescription, got ${prescription.type}`,
+    );
+  }
+};
+
+/**
  * The RPE logged on the final working set (the highest `setIndex`), or
  * `undefined` when that set logged none. RPE-banded progression gates on the
  * final set specifically — the last set is where effort is judged — so this is

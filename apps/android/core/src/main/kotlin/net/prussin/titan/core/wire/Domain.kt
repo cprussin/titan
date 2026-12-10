@@ -175,6 +175,8 @@ data class SetResult(
     val reps: Int? = null,
     val rpe: Double? = null,
     val weight: Double? = null,
+    /** For weighted bodyweight work and holds: the load added on top of bodyweight. */
+    val addedWeight: Double? = null,
 )
 
 @Serializable

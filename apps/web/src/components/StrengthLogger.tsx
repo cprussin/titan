@@ -16,6 +16,8 @@ import { Button } from "../ui";
 import { BandPicker } from "./BandPicker";
 import { EffortTimer } from "./EffortTimer";
 import {
+  carriesAddedLoad,
+  loggedLoad,
   nextSetBands,
   nextSetReps,
   nextSetSeconds,
@@ -109,8 +111,9 @@ export const StrengthLogger = ({
     if (last === undefined) {
       throw new Error("Back pressed with no logged set to undo");
     } else {
-      if (last.weight !== undefined) {
-        setWeight(last.weight);
+      const lastLoad = loggedLoad(prescription, last);
+      if (lastLoad !== undefined) {
+        setWeight(lastLoad);
       }
       if (last.reps !== undefined) {
         setReps(last.reps);
@@ -154,7 +157,7 @@ export const StrengthLogger = ({
           {unit !== undefined && (
             <Stepper
               fineStep={fineLoadStep(unit)}
-              label={`Weight (${unit})`}
+              label={`${loadNoun(prescription)} (${unit})`}
               onChange={setWeight}
               step={coarseLoadStep}
               value={weight}
@@ -237,22 +240,37 @@ const isTimedPrescription = (
   prescription.type === "timed-effort";
 
 /** The unit the load input works in, or `undefined` for a movement the athlete
- *  enters no load for — bodyweight reps, an unweighted hold. */
+ *  enters no load for — band work, a conditioning bout. Bodyweight work and
+ *  holds take the load added on top of bodyweight, zero when unweighted. */
 const loadUnitOf = (
   prescription: SetBasedPrescription,
-): LoadUnit | undefined =>
-  prescription.type === "strength" || prescription.type === "timed-carry"
-    ? prescription.unit
-    : undefined;
+): LoadUnit | undefined => {
+  switch (prescription.type) {
+    case "strength":
+    case "timed-carry":
+    case "bodyweight":
+    case "timed-hold": {
+      return prescription.unit;
+    }
+    case "band":
+    case "timed-effort": {
+      return undefined;
+    }
+  }
+};
 
-/** Whether a logged set of this shape shows a load to edit. A hold, band work,
- *  and a conditioning bout carry no load at all — a band's resistance is its
- *  colour, not a figure — while everything else, a carry's dumbbells included,
- *  is worked against one. */
-const logsLoad = (prescription: SetBasedPrescription): boolean =>
-  prescription.type !== "timed-hold" &&
-  prescription.type !== "band" &&
-  prescription.type !== "timed-effort";
+/** What the load input is called: the whole load, or for bodyweight work and
+ *  holds the weight added on top of bodyweight. */
+const loadNoun = (prescription: SetBasedPrescription): string =>
+  carriesAddedLoad(prescription) ? "Added weight" : "Weight";
+
+/** The load an edit to an already-logged set writes back to, under the key its
+ *  shape records load in. */
+const editedLoad = (
+  prescription: SetBasedPrescription,
+  load: number,
+): SetMetrics =>
+  carriesAddedLoad(prescription) ? { addedWeight: load } : { weight: load };
 
 /** Whether a set of this shape records a rep count. Conditioning bouts count
  *  their reps like rep work does — there is no target to hit, but what the
@@ -285,7 +303,7 @@ const secondsLabel = (prescription: TimedPrescription): string =>
  *  hold in seconds alone, and rep work in reps. */
 type SetMetrics = Pick<
   SetResult,
-  "bands" | "durationSec" | "holdSec" | "reps" | "weight"
+  "addedWeight" | "bands" | "durationSec" | "holdSec" | "reps" | "weight"
 >;
 
 const setMetrics = (
@@ -299,7 +317,7 @@ const setMetrics = (
 ): SetMetrics => {
   switch (prescription.type) {
     case "timed-hold": {
-      return { holdSec: entered.seconds };
+      return { addedWeight: entered.weight, holdSec: entered.seconds };
     }
     case "timed-carry": {
       return { durationSec: entered.seconds, weight: entered.weight };
@@ -314,8 +332,10 @@ const setMetrics = (
         ? { reps: entered.reps }
         : { bands: [...entered.bands], reps: entered.reps };
     }
-    case "strength":
     case "bodyweight": {
+      return { addedWeight: entered.weight, reps: entered.reps };
+    }
+    case "strength": {
       return { reps: entered.reps, weight: entered.weight };
     }
   }
@@ -391,14 +411,16 @@ const LoggedSetRow = ({
   <div className={loggedRowStyles}>
     <span className={loggedRowLabelStyles}>Set {index + 1}</span>
     <div className={hstack({ gap: 3 })}>
-      {logsLoad(prescription) && (
+      {unit !== undefined && (
         <MiniStepper
           disabled={busy}
-          label={`Set ${index + 1} weight`}
-          onChange={(value) => onEditSet(index, { ...set, weight: value })}
+          label={`Set ${index + 1} ${loadNoun(prescription).toLowerCase()}`}
+          onChange={(value) =>
+            onEditSet(index, { ...set, ...editedLoad(prescription, value) })
+          }
           step={coarseLoadStep}
           suffix={unit}
-          value={set.weight ?? 0}
+          value={loggedLoad(prescription, set) ?? 0}
         />
       )}
       {isTimedPrescription(prescription) && (

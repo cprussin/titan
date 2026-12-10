@@ -1,6 +1,7 @@
 package net.prussin.titan.core.workout
 
 import net.prussin.titan.core.wire.InProgressExercise
+import net.prussin.titan.core.wire.LoadUnit
 import net.prussin.titan.core.wire.PrescribedExercise
 import net.prussin.titan.core.wire.Prescription
 import net.prussin.titan.core.wire.SetResult
@@ -146,5 +147,35 @@ class WorkoutRunTest {
         assertEquals(45, restSeconds(effort))
         assertEquals(90, restSeconds(row))
         assertEquals(150, restSeconds(squat))
+    }
+
+    @Test
+    fun `logs and undoes a weighted hold's added load`() {
+        val plank =
+            squat.copy(prescription = Prescription.TimedHold(sets = 3, holdSec = 30.0, addedWeight = 10.0))
+        val hold = run.copy(prescribed = listOf(plank))
+        assertEquals(10.0, hold.setDraft?.weight)
+        val logged = hold.withDraft { it.copy(weight = 15.0, rpe = 7) }.logSet(0).run
+        assertEquals(
+            listOf(SetResult(setIndex = 0, completed = true, holdSec = 30.0, rpe = 7.0, addedWeight = 15.0)),
+            logged.logged,
+        )
+        assertEquals(
+            15.0,
+            logged
+                .undoLastSet()
+                .run.setDraft
+                ?.weight,
+        )
+    }
+
+    @Test
+    fun `logs a bodyweight set's added load, never a weight`() {
+        val pullUp = Prescription.Bodyweight(sets = 3, reps = 6, addedWeight = 20.0)
+        assertEquals(
+            SetResult(setIndex = 0, completed = true, reps = 6, addedWeight = 20.0),
+            setMetrics(pullUp, SetDraft.next(pullUp, emptyList())),
+        )
+        assertEquals(LoadUnit.LB, loadUnitOf(pullUp))
     }
 }

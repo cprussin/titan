@@ -29,7 +29,7 @@ data class SetDraft(
             logged: List<SetResult>,
         ): SetDraft =
             SetDraft(
-                weight = logged.lastOrNull()?.weight ?: prescribedWeight(prescription),
+                weight = logged.lastOrNull()?.let { loggedLoad(prescription, it) } ?: prescribedWeight(prescription),
                 reps = prescribedReps(prescription),
                 seconds = prescribedSeconds(prescription),
                 bands = logged.lastOrNull()?.bands,
@@ -55,6 +55,8 @@ data class SetDraft(
             when (prescription) {
                 is Prescription.Strength -> prescription.weight
                 is Prescription.TimedCarry -> prescription.weight
+                is Prescription.Bodyweight -> prescription.addedWeight ?: 0.0
+                is Prescription.TimedHold -> prescription.addedWeight ?: 0.0
                 else -> 0.0
             }
     }
@@ -174,7 +176,7 @@ data class WorkoutRun(
         val fields = checkNotNull(setDraft)
         val restored =
             fields.copy(
-                weight = last.weight ?: fields.weight,
+                weight = loggedLoad(exercise.prescription, last) ?: fields.weight,
                 reps = last.reps ?: fields.reps,
                 seconds = last.durationSec ?: last.holdSec ?: fields.seconds,
                 bands = last.bands,
@@ -376,26 +378,45 @@ fun setMetrics(
 ): SetResult {
     val blank = SetResult(setIndex = 0, completed = true)
     return when (prescription) {
-        is Prescription.TimedHold -> blank.copy(holdSec = entered.seconds)
+        is Prescription.TimedHold -> blank.copy(holdSec = entered.seconds, addedWeight = entered.weight)
         is Prescription.TimedCarry -> blank.copy(durationSec = entered.seconds, weight = entered.weight)
         is Prescription.TimedEffort -> blank.copy(durationSec = entered.seconds, reps = entered.reps)
         is Prescription.Band -> blank.copy(reps = entered.reps, bands = entered.bands)
-        is Prescription.Strength, is Prescription.Bodyweight -> blank.copy(reps = entered.reps, weight = entered.weight)
+        is Prescription.Bodyweight -> blank.copy(reps = entered.reps, addedWeight = entered.weight)
+        is Prescription.Strength -> blank.copy(reps = entered.reps, weight = entered.weight)
     }
 }
 
-/** The load unit a set-based prescription steps weight in, if it logs load. */
+/** The load unit a set-based prescription steps weight in, if it logs load. Bodyweight
+ *  work and holds log the load added on top of bodyweight. */
 fun loadUnitOf(prescription: Prescription): LoadUnit? =
     when (prescription) {
         is Prescription.Strength -> prescription.unit
         is Prescription.TimedCarry -> prescription.unit
+        is Prescription.Bodyweight -> prescription.unit
+        is Prescription.TimedHold -> prescription.unit
         else -> null
     }
 
-/** Whether logged sets carry a weight (`logsLoad`). */
-fun logsLoad(prescription: Prescription.SetBased): Boolean =
-    prescription !is Prescription.TimedHold && prescription !is Prescription.Band &&
-        prescription !is Prescription.TimedEffort
+/** Whether the load is added on top of bodyweight (`carriesAddedLoad`). */
+private fun carriesAddedLoad(prescription: Prescription): Boolean =
+    prescription is Prescription.Bodyweight || prescription is Prescription.TimedHold
+
+/** "Weight" / "Added weight" (`loadNoun`). */
+fun loadNoun(prescription: Prescription): String = if (carriesAddedLoad(prescription)) "Added weight" else "Weight"
+
+/** A logged set's load, under the key its shape records it in (`loggedLoad`). */
+fun loggedLoad(
+    prescription: Prescription,
+    set: SetResult,
+): Double? = if (carriesAddedLoad(prescription)) set.addedWeight else set.weight
+
+/** A logged set with its load edited, under the key its shape records it in (`editedLoad`). */
+fun withLoad(
+    prescription: Prescription,
+    set: SetResult,
+    load: Double,
+): SetResult = if (carriesAddedLoad(prescription)) set.copy(addedWeight = load) else set.copy(weight = load)
 
 /** Whether sets count reps (`logsReps`). */
 fun logsReps(prescription: Prescription.SetBased): Boolean =

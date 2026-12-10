@@ -113,6 +113,20 @@ describe("progressDouble", () => {
     });
     expect(outcome.explanation).toContain("bodyweight +12 kg");
   });
+
+  it("adds bodyweight load off the added load actually worked", () => {
+    const outcome = progressDouble(
+      bodyweightPolicy(5),
+      Prescription.Bodyweight({ reps: 6, sets: 3 }),
+      [
+        bodyweightResult(
+          Prescription.Bodyweight({ addedWeight: 10, reps: 8, sets: 3 }),
+          20,
+        ),
+      ],
+    );
+    expect(outcome.prescription).toMatchObject({ addedWeight: 25 });
+  });
 });
 
 const bodyweightPolicy = (increment: number) =>
@@ -126,6 +140,7 @@ const bodyweightPolicy = (increment: number) =>
 
 const bodyweightResult = (
   prescription: ReturnType<typeof Prescription.Bodyweight>,
+  workedWith?: number,
 ): ExerciseResult => ({
   exerciseId: "pullup",
   id: "r-bw",
@@ -134,6 +149,7 @@ const bodyweightResult = (
     completed: true,
     reps: prescription.reps,
     setIndex,
+    ...(workedWith === undefined ? {} : { addedWeight: workedWith }),
   })),
   slotId: "slot-pullup",
 });

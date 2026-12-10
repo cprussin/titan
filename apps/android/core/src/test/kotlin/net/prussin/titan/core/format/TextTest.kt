@@ -121,4 +121,17 @@ class TextTest {
             describePreviousPerformance(result.copy(prescription = Prescription.TimedCardio(durationSec = 60.0))),
         )
     }
+
+    @Test
+    fun `reports the added load the best previous hold was worked with`() {
+        val result =
+            ExerciseResult(
+                id = "r",
+                exerciseId = "plank",
+                slotId = "s",
+                prescription = Prescription.TimedHold(sets = 3, holdSec = 45.0, addedWeight = 5.0, unit = LoadUnit.KG),
+                sets = listOf(SetResult(setIndex = 0, completed = true, holdSec = 45.0, addedWeight = 10.0)),
+            )
+        assertEquals("45s +10 kg", describePreviousPerformance(result))
+    }
 }

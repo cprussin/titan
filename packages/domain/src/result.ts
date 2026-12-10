@@ -13,6 +13,10 @@ import { prescriptionSchema } from "./prescription";
  */
 
 export const setResultSchema = z.object({
+  /** For weighted bodyweight movements and holds — the load added on top of
+   *  bodyweight, in the enclosing exercise's unit. Kept apart from `weight` so
+   *  it never reads as a lift's full load (one-rep-max estimates, records). */
+  addedWeight: z.number().nonnegative().optional(),
   /** For band work — the bands the set was worked against, stacked when more
    *  than one was used. Optional: recording them is offered, never required. */
   bands: z.array(bandLevelSchema).min(1).optional(),

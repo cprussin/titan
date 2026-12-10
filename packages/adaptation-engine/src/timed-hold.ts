@@ -4,7 +4,7 @@ import type { Prescription } from "@titan/domain/prescription";
 import { Prescription as Rx } from "@titan/domain/prescription";
 import type { TimedHoldPolicy } from "@titan/domain/progression-policy";
 import type { ExerciseResult } from "@titan/domain/result";
-import { metHoldTarget, mostRecent } from "./history";
+import { completedAddedWeight, metHoldTarget, mostRecent } from "./history";
 import type { AdaptationOutcome } from "./outcome";
 import { roundLoad } from "./round-load";
 
@@ -45,7 +45,7 @@ const decide = (
   lastPrescription: TimedHoldPrescription,
 ): AdaptationOutcome => {
   const { holdSec } = lastPrescription;
-  const addedWeight = priorLoad(lastPrescription, unit);
+  const addedWeight = priorLoad(last, lastPrescription.unit, unit);
   const at = (nextHold: number, nextWeight: number): Prescription =>
     Rx.TimedHold({
       ...(nextWeight > 0 ? { addedWeight: nextWeight } : {}),
@@ -81,14 +81,15 @@ const decide = (
   }
 };
 
-/** The last hold's added load in `unit`, re-gridded when it was stored in the
- *  other unit. */
+/** The last hold's worked added load in `unit`, re-gridded when it was stored
+ *  in the other unit. */
 const priorLoad = (
-  prescription: TimedHoldPrescription,
+  last: ExerciseResult,
+  lastUnit: LoadUnit,
   unit: LoadUnit,
 ): number => {
-  const load = prescription.addedWeight ?? 0;
-  return prescription.unit === unit
+  const load = completedAddedWeight(last);
+  return lastUnit === unit
     ? load
     : roundLoad(unit === "kg" ? lbToKg(load) : kgToLb(load), unit);
 };

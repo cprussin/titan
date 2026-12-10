@@ -1,7 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { Prescription } from "@titan/domain/prescription";
 import type { ExerciseResult } from "@titan/domain/result";
-import { completedWeight, metDurationTarget } from "./history";
+import {
+  completedAddedWeight,
+  completedWeight,
+  metDurationTarget,
+} from "./history";
 
 const strengthResult = (
   prescribedWeight: number,
@@ -88,6 +92,46 @@ describe("completedWeight (timed carry)", () => {
 
   it("resolves an absent set weight from the prescription snapshot", () => {
     expect(completedWeight(carryResult(150, [{ durationSec: 40 }]))).toBe(150);
+  });
+});
+
+const holdResult = (
+  prescribedAddedWeight: number | undefined,
+  setAddedWeights: readonly (number | undefined)[],
+): ExerciseResult => ({
+  exerciseId: "plank",
+  id: "r",
+  prescription: Prescription.TimedHold({
+    ...(prescribedAddedWeight === undefined
+      ? {}
+      : { addedWeight: prescribedAddedWeight }),
+    holdSec: 60,
+    sets: setAddedWeights.length,
+  }),
+  sets: setAddedWeights.map((addedWeight, setIndex) => ({
+    completed: true,
+    holdSec: 60,
+    setIndex,
+    ...(addedWeight === undefined ? {} : { addedWeight }),
+  })),
+  slotId: "slot-plank",
+});
+
+describe("completedAddedWeight", () => {
+  it("uses the lightest added load actually worked", () => {
+    expect(completedAddedWeight(holdResult(10, [15, 12.5]))).toBe(12.5);
+  });
+
+  it("resolves an absent set load from the prescription snapshot", () => {
+    expect(completedAddedWeight(holdResult(10, [15, undefined]))).toBe(10);
+  });
+
+  it("is zero for an unweighted session", () => {
+    expect(completedAddedWeight(holdResult(undefined, [undefined]))).toBe(0);
+  });
+
+  it("throws when the snapshot carries no added load", () => {
+    expect(() => completedAddedWeight(strengthResult(225, [225]))).toThrow();
   });
 });
 

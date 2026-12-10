@@ -14,12 +14,12 @@ import { formatWeight } from "../format";
  * working set was in their most recent session for this slot, phrased for the
  * kind of movement it is.
  *
- * The metric is read from the source the progression engine itself trusts —
- * reps, hold time, and carry duration from the logged set, and *added* load
- * from the result's prescription snapshot (see `adaptation-engine` `readLoad`).
+ * The metric is read from the logged set — reps, hold time, carry duration, and
+ * the *added* load of weighted bodyweight work and holds, falling back to the
+ * prescription snapshot's added load for sets logged before it was recorded.
  * A bodyweight set's `weight` field is never surfaced: it is not a real load
- * (there is no weight input for bodyweight work) and can carry a stray value,
- * so reporting it would show a load the athlete never lifted.
+ * (older sets carry a placeholder zero there), so reporting it would show a
+ * load the athlete never lifted.
  *
  * Returns `undefined` when there is nothing meaningful to show — an empty
  * history, a cardio-style result with no per-set metric, or a strength result
@@ -91,7 +91,7 @@ const bodyweightLine = (
   const top = topBy(sets, (set) => set.reps ?? 0);
   return top === undefined || top.reps === undefined
     ? undefined
-    : `${top.reps} reps${addedLoad(prescription.addedWeight, prescription.unit)}`;
+    : `${top.reps} reps${addedLoad(top.addedWeight ?? prescription.addedWeight, prescription.unit)}`;
 };
 
 /** The best band set: its reps, and the bands it was worked against when they
@@ -110,7 +110,7 @@ const timedHoldLine = (
   const top = topBy(sets, (set) => set.holdSec ?? 0);
   return top === undefined || top.holdSec === undefined
     ? undefined
-    : `${top.holdSec}s${addedLoad(prescription.addedWeight, prescription.unit)}`;
+    : `${top.holdSec}s${addedLoad(top.addedWeight ?? prescription.addedWeight, prescription.unit)}`;
 };
 
 /** The best bout: the most reps got through, the longer bout breaking a tie. A
