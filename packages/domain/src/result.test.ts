@@ -29,3 +29,16 @@ describe("setResultSchema", () => {
     ).toBe(false);
   });
 });
+
+describe("setResultSchema added load", () => {
+  it("records the load added to a bodyweight movement or hold", () => {
+    expect(
+      setResultSchema.parse({
+        addedWeight: 10,
+        completed: true,
+        holdSec: 60,
+        setIndex: 0,
+      }).addedWeight,
+    ).toBe(10);
+  });
+});

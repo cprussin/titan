@@ -39,11 +39,13 @@ import net.prussin.titan.core.wire.BandLevel
 import net.prussin.titan.core.wire.LoadUnit
 import net.prussin.titan.core.wire.Prescription
 import net.prussin.titan.core.workout.WorkoutRun
+import net.prussin.titan.core.workout.loadNoun
 import net.prussin.titan.core.workout.loadUnitOf
+import net.prussin.titan.core.workout.loggedLoad
 import net.prussin.titan.core.workout.loggedSeconds
-import net.prussin.titan.core.workout.logsLoad
 import net.prussin.titan.core.workout.logsReps
 import net.prussin.titan.core.workout.secondsNoun
+import net.prussin.titan.core.workout.withLoad
 import net.prussin.titan.core.workout.withSeconds
 import net.prussin.titan.ui.components.ControlSize
 import net.prussin.titan.ui.components.Eyebrow
@@ -218,14 +220,14 @@ fun StrengthFields(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Set ${index + 1}", Modifier.weight(1f), style = Titan.body(TextSize.sm), color = c.muted)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (logsLoad(prescription)) {
+                        unit?.let { u ->
                             MiniStepper(
-                                "set ${index + 1} weight",
-                                set.weight ?: 0.0,
+                                "set ${index + 1} ${loadNoun(prescription).lowercase()}",
+                                loggedLoad(prescription, set) ?: 0.0,
                                 LoadUnit.COARSE_STEP,
-                                unit?.label,
+                                u.label,
                             ) { v ->
-                                controller.apply { it.editSet(index, set.copy(weight = v)) }
+                                controller.apply { it.editSet(index, withLoad(prescription, set, v)) }
                             }
                         }
                         if (prescription is Prescription.Timed) {
@@ -253,7 +255,7 @@ fun StrengthFields(
         )
         if (done < prescription.sets) {
             unit?.let {
-                Stepper("Weight (${it.label})", draft.weight, LoadUnit.COARSE_STEP, { v ->
+                Stepper("${loadNoun(prescription)} (${it.label})", draft.weight, LoadUnit.COARSE_STEP, { v ->
                     controller.update { r ->
                         r.withDraft { d -> d.copy(weight = v) }
                     }

@@ -415,6 +415,80 @@ describe(StrengthLogger, () => {
     expect(set).toMatchObject({ holdSec: 10, setIndex: 0 });
   });
 
+  describe("weighted bodyweight and holds", () => {
+    const plank = Prescription.TimedHold({
+      addedWeight: 10,
+      holdSec: 30,
+      sets: 3,
+      unit: "kg",
+    });
+
+    it("logs a hold's added load with its seconds", async () => {
+      const set = await new Promise<SetResult>((resolve) => {
+        renderLogger({ onLogSet: resolve, prescription: plank });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Increase Added weight (kg)" }),
+        );
+        pickRpe(7);
+        fireEvent.click(screen.getByRole("button", { name: "Log set" }));
+      });
+      expect(set).toEqual({
+        addedWeight: 15,
+        completed: true,
+        holdSec: 30,
+        rpe: 7,
+        setIndex: 0,
+      });
+    });
+
+    it("logs a bodyweight set's added load, never a weight", async () => {
+      const set = await new Promise<SetResult>((resolve) => {
+        renderLogger({
+          onLogSet: resolve,
+          prescription: Prescription.Bodyweight({
+            addedWeight: 20,
+            reps: 6,
+            sets: 3,
+          }),
+        });
+        pickRpe(8);
+        fireEvent.click(screen.getByRole("button", { name: "Log set" }));
+      });
+      expect(set).toEqual({
+        addedWeight: 20,
+        completed: true,
+        reps: 6,
+        rpe: 8,
+        setIndex: 0,
+      });
+    });
+
+    it("edits a logged hold's added load in place", async () => {
+      const edited = await new Promise<SetResult>((resolve) => {
+        renderLogger({
+          logged: [loggedSet({ addedWeight: 10, holdSec: 30 })],
+          onEditSet: (_index, set) => {
+            resolve(set);
+          },
+          prescription: plank,
+        });
+        fireEvent.click(
+          screen.getByRole("button", { name: "Increase Set 1 added weight" }),
+        );
+      });
+      expect(edited).toEqual(loggedSet({ addedWeight: 15, holdSec: 30 }));
+    });
+
+    it("hands an undone hold's added load back for re-logging", () => {
+      renderLogger({
+        logged: [loggedSet({ addedWeight: 12.5, holdSec: 30, rpe: 7 })],
+        prescription: plank,
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Back" }));
+      expect(screen.getByLabelText("Added weight (kg)")).toHaveValue("12.5");
+    });
+  });
+
   it("asks a timed carry for weight and seconds, never reps", () => {
     const carry = Prescription.TimedCarry({
       durationSec: 40,

@@ -16,7 +16,12 @@ const base = Prescription.TimedHold({ holdSec: 60, sets: 3, unit: "kg" });
 
 const holdResult = (
   holdSec: number,
-  opts: { held?: number; addedWeight?: number; unit?: LoadUnit } = {},
+  opts: {
+    held?: number;
+    addedWeight?: number;
+    heldWith?: number;
+    unit?: LoadUnit;
+  } = {},
 ): ExerciseResult => ({
   exerciseId: "plank",
   id: `r-${holdSec}`,
@@ -32,6 +37,7 @@ const holdResult = (
     completed: true,
     holdSec: opts.held ?? holdSec,
     setIndex,
+    ...(opts.heldWith === undefined ? {} : { addedWeight: opts.heldWith }),
   })),
   slotId: "slot-plank",
 });
@@ -60,6 +66,13 @@ describe("progressTimedHold", () => {
         unit: "kg",
       }),
     );
+  });
+
+  it("progresses off the added load actually held", () => {
+    const outcome = progressTimedHold(policy, base, [
+      holdResult(120, { addedWeight: 5, heldWith: 10 }),
+    ]);
+    expect(outcome.prescription).toMatchObject({ addedWeight: 12.5 });
   });
 
   it("converts a legacy pound load to the base's kilograms", () => {

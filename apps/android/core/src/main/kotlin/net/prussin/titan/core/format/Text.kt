@@ -291,7 +291,7 @@ fun describePreviousPerformance(result: ExerciseResult): String? {
 
         is Prescription.Bodyweight -> {
             topBy(sets, { (it.reps ?: 0).toDouble() })?.takeIf { it.reps != null }?.let {
-                "${it.reps} reps${addedFormatted(prescription.addedWeight, prescription.unit)}"
+                "${it.reps} reps${addedFormatted(it.addedWeight ?: prescription.addedWeight, prescription.unit)}"
             }
         }
 
@@ -303,7 +303,9 @@ fun describePreviousPerformance(result: ExerciseResult): String? {
 
         is Prescription.TimedHold -> {
             topBy(sets, { it.holdSec ?: 0.0 })?.takeIf { it.holdSec != null }?.let {
-                "${jsNumber(it.holdSec!!)}s${addedFormatted(prescription.addedWeight, prescription.unit)}"
+                "${jsNumber(
+                    it.holdSec!!,
+                )}s${addedFormatted(it.addedWeight ?: prescription.addedWeight, prescription.unit)}"
             }
         }
 

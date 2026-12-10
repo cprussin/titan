@@ -31,6 +31,24 @@ describe("nextSetWeight", () => {
     ).toBe(150);
   });
 
+  it("uses the prescribed added load for a weighted hold's first set", () => {
+    expect(
+      nextSetWeight(
+        Prescription.TimedHold({ addedWeight: 10, holdSec: 60, sets: 3 }),
+        [],
+      ),
+    ).toBe(10);
+  });
+
+  it("carries the last logged set's added load forward for bodyweight work", () => {
+    expect(
+      nextSetWeight(
+        Prescription.Bodyweight({ addedWeight: 10, reps: 8, sets: 3 }),
+        [set({ addedWeight: 15, reps: 8 })],
+      ),
+    ).toBe(15);
+  });
+
   it("carries the last logged set's weight forward on later sets", () => {
     expect(nextSetWeight(strength, [set({ reps: 5, weight: 115 })])).toBe(115);
   });

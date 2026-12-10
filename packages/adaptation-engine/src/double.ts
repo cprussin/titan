@@ -5,6 +5,7 @@ import type { DoublePolicy } from "@titan/domain/progression-policy";
 import type { ExerciseResult } from "@titan/domain/result";
 import {
   averageRpe,
+  completedAddedWeight,
   completedWeight,
   metRepTarget,
   mostRecent,
@@ -98,7 +99,7 @@ const readLoad = (result: ExerciseResult): Load => {
       return { load: completedWeight(result), reps: prescription.reps };
     }
     case "bodyweight": {
-      return { load: prescription.addedWeight ?? 0, reps: prescription.reps };
+      return { load: completedAddedWeight(result), reps: prescription.reps };
     }
     default: {
       throw new Error(

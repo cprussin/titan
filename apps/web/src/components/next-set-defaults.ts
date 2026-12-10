@@ -9,11 +9,34 @@ import type { SetResult } from "@titan/domain/result";
 
 /** The weight to prefill for the next set: the most recently logged set's load
  *  carries forward, falling back to the prescription's target for the first
- *  set (or a movement with no load). */
+ *  set (or a movement with no load). For bodyweight work and holds the load is
+ *  the weight added on top of bodyweight. */
 export const nextSetWeight = (
   prescription: Prescription,
   logged: readonly SetResult[],
-): number => logged.at(-1)?.weight ?? prescribedWeight(prescription);
+): number => {
+  const last = logged.at(-1);
+  const carried =
+    last === undefined ? undefined : loggedLoad(prescription, last);
+  return carried ?? prescribedWeight(prescription);
+};
+
+/** The load a logged set recorded, under whichever key its shape uses: added
+ *  load for bodyweight work and holds, the full load for everything else. */
+export const loggedLoad = (
+  prescription: Prescription,
+  set: SetResult,
+): number | undefined =>
+  carriesAddedLoad(prescription) ? set.addedWeight : set.weight;
+
+/** Whether a prescription's load is added on top of bodyweight — a weighted
+ *  pull-up or a plate on a plank — rather than being the whole load. */
+export const carriesAddedLoad = (
+  prescription: Prescription,
+): prescription is Extract<
+  Prescription,
+  { type: "bodyweight" | "timed-hold" }
+> => prescription.type === "bodyweight" || prescription.type === "timed-hold";
 
 /** The seconds to prefill for every timed set — always the prescribed target: a
  *  hold's duration, a carry's, or a conditioning bout's work time. Rep-based
@@ -64,7 +87,23 @@ const isRepBased = (
   prescription.type === "bodyweight" ||
   prescription.type === "band";
 
-const prescribedWeight = (prescription: Prescription): number =>
-  prescription.type === "strength" || prescription.type === "timed-carry"
-    ? prescription.weight
-    : 0;
+const prescribedWeight = (prescription: Prescription): number => {
+  switch (prescription.type) {
+    case "strength":
+    case "timed-carry": {
+      return prescription.weight;
+    }
+    case "bodyweight":
+    case "timed-hold": {
+      return prescription.addedWeight ?? 0;
+    }
+    case "band":
+    case "timed-effort":
+    case "timed-cardio":
+    case "distance-cardio":
+    case "intervals":
+    case "circuit": {
+      return 0;
+    }
+  }
+};

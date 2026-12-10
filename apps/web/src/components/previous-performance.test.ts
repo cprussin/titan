@@ -179,6 +179,19 @@ describe("describePreviousPerformance", () => {
       ).toBe("6 reps +25 lb");
     });
 
+    it("appends the added load the top set was actually worked with", () => {
+      const weighted = Prescription.Bodyweight({
+        addedWeight: 25,
+        reps: 6,
+        sets: 4,
+      });
+      expect(
+        describePreviousPerformance(
+          result(weighted, [set({ addedWeight: 30, reps: 6 })]),
+        ),
+      ).toBe("6 reps +30 lb");
+    });
+
     it("reports a belt-loaded movement's added load in kilograms", () => {
       const weighted = Prescription.Bodyweight({
         addedWeight: 10,
@@ -203,6 +216,20 @@ describe("describePreviousPerformance", () => {
           ]),
         ),
       ).toBe("52s");
+    });
+
+    it("appends the added load the longest hold was actually worked with", () => {
+      const weighted = Prescription.TimedHold({
+        addedWeight: 5,
+        holdSec: 45,
+        sets: 3,
+        unit: "kg",
+      });
+      expect(
+        describePreviousPerformance(
+          result(weighted, [set({ addedWeight: 10, holdSec: 45 })]),
+        ),
+      ).toBe("45s +10 kg");
     });
 
     it("appends the added load for a weighted hold", () => {
