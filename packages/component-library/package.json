@@ -6,6 +6,7 @@
   "devDependencies": {
     "@cprussin/tsconfig": "catalog:",
     "@pandacss/dev": "catalog:",
+    "@pandacss/preset-base": "catalog:",
     "@pandacss/preset-panda": "catalog:",
     "@storybook/addon-docs": "catalog:",
     "@storybook/addon-themes": "catalog:",
@@ -58,7 +59,7 @@
   },
   "private": true,
   "scripts": {
-    "build:pandacss": "panda codegen --silent",
+    "build:pandacss": "panda codegen --log-level silent",
     "build:storybook": "storybook build",
     "start:dev": "storybook dev -p 4000",
     "start:prod": "http-server storybook-static -p 4000",
