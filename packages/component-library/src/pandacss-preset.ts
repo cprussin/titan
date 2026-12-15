@@ -1,16 +1,7 @@
-import type { Preset } from "@pandacss/dev";
 import { definePreset, defineRecipe } from "@pandacss/dev";
-import pandacssPreset from "@pandacss/dev/presets";
 import type { Size } from "./control-sizes";
 import { CONTROL_HEIGHT, CONTROL_PADDING_INLINE } from "./control-sizes";
 import { SPACING_STEP_REM } from "./spacing";
-
-// The pandacss preset and `@pandacss/dev`'s Preset shape are slightly
-// different. The values are compatible at runtime. Bind to a typed local with a
-// ts-expect-error so the suppression fails loudly — and can be deleted along
-// with this comment — the moment the two packages' types converge.
-// @ts-expect-error preset shape mismatch between @pandacss/preset-panda and @pandacss/dev
-const basePreset: Preset = pandacssPreset;
 
 // Extends the default Panda spacing scale with every quarter-step from `0`
 // through `MAX_SPACING_STEP`, each resolving to `step * SPACING_STEP_REM`
@@ -158,7 +149,9 @@ export const titanPreset = definePreset({
     },
   },
   name: "titan",
-  presets: [basePreset],
+  // Panda v2 injects no presets of its own: preset-base supplies the
+  // utilities and conditions, preset-panda the default token scales.
+  presets: ["@pandacss/preset-base", "@pandacss/preset-panda"],
   theme: {
     extend: {
       keyframes: {

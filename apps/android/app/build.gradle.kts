@@ -11,7 +11,13 @@ val keystorePath: String? = providers.environmentVariable("TITAN_KEYSTORE").orNu
 
 android {
     namespace = "net.prussin.titan"
-    compileSdk = 37
+    // Compose BOM 2026.12 libraries require compiling against API 37.1+.
+    compileSdk {
+        version =
+            release(37) {
+                minorApiLevel = 1
+            }
+    }
 
     defaultConfig {
         applicationId = "net.prussin.titan"

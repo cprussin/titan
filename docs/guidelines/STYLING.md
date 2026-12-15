@@ -24,8 +24,10 @@ in this repo.
 ## Setup for a new package
 
 1. Add the catalog dependencies to the package's `devDependencies`
-   (`@pandacss/dev`, `postcss`) and to its `dependencies`
-   (`@titan/component-library` as `workspace:*`).
+   (`@pandacss/dev`, `@pandacss/preset-base`, `@pandacss/preset-panda`,
+   `postcss`) and to its `dependencies` (`@titan/component-library` as
+   `workspace:*`). `titanPreset` names the two Panda presets by package
+   name, so each consumer must be able to resolve them.
 2. Create `panda.config.ts`:
    ```ts
    import { defineConfig } from "@pandacss/dev";
@@ -57,7 +59,7 @@ in this repo.
    @layer reset, base, tokens, recipes, utilities;
    ```
 5. Add a `prepare` script to `package.json`:
-   `"prepare": "panda codegen --silent"`. The turbo `prepare` task runs
+   `"prepare": "panda codegen --log-level silent"`. The turbo `prepare` task runs
    automatically as a dependency of `build` / `test:types` / `test:unit`.
 6. `styled-system/` is already covered by the root `.gitignore`.
 

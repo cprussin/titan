@@ -16,6 +16,7 @@
   "devDependencies": {
     "@cprussin/tsconfig": "catalog:",
     "@pandacss/dev": "catalog:",
+    "@pandacss/preset-base": "catalog:",
     "@pandacss/preset-panda": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",
@@ -30,7 +31,7 @@
   "private": true,
   "scripts": {
     "build": "next build",
-    "build:pandacss": "panda codegen --silent",
+    "build:pandacss": "panda codegen --log-level silent",
     "start:dev": "next dev -p 3000",
     "start:prod": "next start -p 3000",
     "test:types": "tsc --noEmit",
