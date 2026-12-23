@@ -4,7 +4,7 @@ import type { AdaptationOutcome } from "@titan/adaptation-engine/outcome";
 import { progressExercise } from "@titan/adaptation-engine/progress-exercise";
 import type { AdaptationAction } from "@titan/domain/adaptation-decision";
 import type { Prescription } from "@titan/domain/prescription";
-import type { ExerciseSlot } from "@titan/domain/program";
+import type { ExerciseSlot, SessionTemplate } from "@titan/domain/program";
 import type { ExerciseResult } from "@titan/domain/result";
 import type { ProgramPosition } from "./schedule";
 
@@ -43,6 +43,27 @@ export const adaptSlot = (
     return fromOutcome(slot, adapt(slot.progression, slot.base, history));
   }
 };
+
+/**
+ * How `week` bears on one slot of `template`. A slot that only some of the
+ * session's rotations train is exempt from the week-after-a-deload hold: it last
+ * ran before the deload, at full volume, so it has earned its progression. A
+ * slot every rotation trains was just deloaded, and holds.
+ */
+export const slotLoading = (
+  week: WeekLoading,
+  template: SessionTemplate,
+  slotId: string,
+): WeekLoading => ({
+  isDeloadWeek: week.isDeloadWeek,
+  isFirstWeekBack: week.isFirstWeekBack && isTrainedWeekly(template, slotId),
+});
+
+const isTrainedWeekly = (template: SessionTemplate, slotId: string): boolean =>
+  template.variants === undefined ||
+  template.variants.every((variant) =>
+    variant.slots.some((slot) => slot.id === slotId),
+  );
 
 const fromOutcome = (
   slot: ExerciseSlot,

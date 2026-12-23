@@ -3,7 +3,7 @@ import type { ExerciseSlot, SessionTemplate } from "@titan/domain/program";
 import type { ExerciseResult } from "@titan/domain/result";
 import type { PrescribedExercise } from "@titan/domain/workout-session";
 import type { SessionDecision, WeekLoading } from "./adapt-slot";
-import { adaptSlot } from "./adapt-slot";
+import { adaptSlot, slotLoading } from "./adapt-slot";
 import { selectVariant } from "./variant";
 import { generateWarmup } from "./warmup";
 
@@ -40,7 +40,11 @@ export const resolveSession = (input: ResolveSessionInput): ResolvedSession => {
     input.alternativeId,
   );
   const resolved = slots.map((slot) =>
-    resolveSlot(slot, input.historyBySlot(slot.id), input),
+    resolveSlot(
+      slot,
+      input.historyBySlot(slot.id),
+      slotLoading(input, input.template, slot.id),
+    ),
   );
   const prescribedExercises = resolved.map((entry) => entry.prescribed);
   return {

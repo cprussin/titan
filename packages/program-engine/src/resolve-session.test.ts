@@ -131,6 +131,31 @@ describe("resolveSession", () => {
     expect(resolved.decisions[0]?.action).toBe("maintain");
   });
 
+  it("exempts a rotation's own lifts from the hold, but not its weekly ones", () => {
+    const weekly: ExerciseSlot = { ...squatSlot, id: "weekly" };
+    const resolved = resolveSession({
+      historyBySlot: () => [metSession(225)],
+      isDeloadWeek: false,
+      isFirstWeekBack: true,
+      template: {
+        constraints: {},
+        id: "athletic-day",
+        name: "Athletic Day",
+        tags: [],
+        targetDurationMin: 60,
+        variants: [
+          { label: "A", slots: [squatSlot, weekly] },
+          { label: "B", slots: [weekly] },
+        ],
+      },
+      weekInBlock: 5,
+    });
+    expect(resolved.decisions).toMatchObject([
+      { action: "increase-load", slotId: "squat" },
+      { action: "repeat", slotId: "weekly" },
+    ]);
+  });
+
   it("deloads the slot's own shape when the last session was logged in another", () => {
     // A farmer carry logged as reps before it was prescribed by time must not
     // drag the old rep shape into the deload week.
