@@ -3,7 +3,7 @@ import type {
   PrescribedExercise,
   WorkoutSession,
 } from "@titan/domain/workout-session";
-import type { SessionDecision } from "@titan/program-engine/resolve-session";
+import type { SessionDecision } from "@titan/program-engine/adapt-slot";
 
 /** Everything needed to turn a resolved plan into a persistable session. IO —
  *  id minting and the timestamp — is injected so this stays pure and testable.

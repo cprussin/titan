@@ -53,10 +53,14 @@ const metSquat = (weight: number): ExerciseResult => ({
   slotId: "squat",
 });
 
+const trainingWeek = () => ({ isDeloadWeek: false, isFirstWeekBack: false });
+
 describe("projectNextAdaptations", () => {
   it("marks a met linear lift as progressed with its forward explanation", () => {
-    const [adaptation] = projectNextAdaptations([squatSlot], (slotId) =>
-      slotId === "squat" ? [metSquat(225)] : [],
+    const [adaptation] = projectNextAdaptations(
+      [squatSlot],
+      () => [metSquat(225)],
+      trainingWeek,
     );
 
     expect(adaptation).toEqual({
@@ -69,7 +73,11 @@ describe("projectNextAdaptations", () => {
   });
 
   it("holds a non-progressing slot", () => {
-    const [adaptation] = projectNextAdaptations([curlSlot], () => []);
+    const [adaptation] = projectNextAdaptations(
+      [curlSlot],
+      () => [],
+      trainingWeek,
+    );
 
     expect(adaptation?.action).toBe("maintain");
     expect(adaptation?.progressed).toBe(false);
@@ -79,8 +87,29 @@ describe("projectNextAdaptations", () => {
     const adaptations = projectNextAdaptations(
       [squatSlot, curlSlot],
       (slotId) => (slotId === "squat" ? [metSquat(225)] : []),
+      trainingWeek,
     );
 
     expect(adaptations.map((entry) => entry.slotId)).toEqual(["squat", "curl"]);
+  });
+
+  it("projects the deload when the slot is next trained on a deload week", () => {
+    const [adaptation] = projectNextAdaptations(
+      [squatSlot],
+      () => [metSquat(225)],
+      () => ({ isDeloadWeek: true, isFirstWeekBack: false }),
+    );
+
+    expect(adaptation).toMatchObject({ action: "deload", progressed: false });
+  });
+
+  it("projects a hold when the slot is next trained the week after a deload", () => {
+    const [adaptation] = projectNextAdaptations(
+      [squatSlot],
+      () => [metSquat(225)],
+      () => ({ isDeloadWeek: false, isFirstWeekBack: true }),
+    );
+
+    expect(adaptation).toMatchObject({ action: "repeat", progressed: false });
   });
 });

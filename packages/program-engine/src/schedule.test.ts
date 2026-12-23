@@ -55,6 +55,13 @@ describe("resolvePosition", () => {
     expect(resolvePosition(programVersion, 3, 1)?.isDeloadWeek).toBe(false);
   });
 
+  it("flags the week after a deload, across a block boundary too", () => {
+    const flagged = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(
+      (week) => resolvePosition(programVersion, week, 1)?.isFirstWeekBack,
+    );
+    expect(flagged).toEqual([5, 9]);
+  });
+
   it("returns a rest day when no session is scheduled", () => {
     expect(
       resolvePosition(programVersion, 1, 5)?.sessionTemplateId,

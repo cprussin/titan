@@ -10,8 +10,10 @@
   },
   "exports": {
     "./absolute-week": "./src/absolute-week.ts",
+    "./adapt-slot": "./src/adapt-slot.ts",
     "./calendar-week": "./src/calendar-week.ts",
     "./next-adaptations": "./src/next-adaptations.ts",
+    "./next-training": "./src/next-training.ts",
     "./resolve-session": "./src/resolve-session.ts",
     "./schedule": "./src/schedule.ts",
     "./variant": "./src/variant.ts",

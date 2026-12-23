@@ -55,6 +55,7 @@ describe("resolveSession", () => {
     const resolved = resolveSession({
       historyBySlot: noHistory,
       isDeloadWeek: false,
+      isFirstWeekBack: false,
       template,
       weekInBlock: 1,
     });
@@ -69,6 +70,7 @@ describe("resolveSession", () => {
     const resolved = resolveSession({
       historyBySlot: (slotId) => (slotId === "squat" ? [metSession(225)] : []),
       isDeloadWeek: false,
+      isFirstWeekBack: false,
       template,
       weekInBlock: 2,
     });
@@ -85,6 +87,7 @@ describe("resolveSession", () => {
     const resolved = resolveSession({
       historyBySlot: (slotId) => (slotId === "squat" ? [metSession(225)] : []),
       isDeloadWeek: true,
+      isFirstWeekBack: false,
       template,
       weekInBlock: 4,
     });
@@ -93,6 +96,39 @@ describe("resolveSession", () => {
       weight: 225,
     });
     expect(resolved.decisions[0]?.action).toBe("deload");
+  });
+
+  it("repeats the pre-deload load at full volume the week after a deload", () => {
+    const deloaded: ExerciseResult = {
+      ...metSession(225),
+      prescription: Prescription.Strength({ reps: 5, sets: 3, weight: 225 }),
+    };
+    const resolved = resolveSession({
+      historyBySlot: () => [metSession(225), deloaded],
+      isDeloadWeek: false,
+      isFirstWeekBack: true,
+      template,
+      weekInBlock: 5,
+    });
+    expect(resolved.prescribedExercises[0]?.prescription).toMatchObject({
+      sets: 5,
+      weight: 225,
+    });
+    expect(resolved.decisions[0]?.action).toBe("repeat");
+  });
+
+  it("starts an untrained lift at its base the week after a deload", () => {
+    const resolved = resolveSession({
+      historyBySlot: noHistory,
+      isDeloadWeek: false,
+      isFirstWeekBack: true,
+      template,
+      weekInBlock: 5,
+    });
+    expect(resolved.prescribedExercises[0]?.prescription).toEqual(
+      squatSlot.base,
+    );
+    expect(resolved.decisions[0]?.action).toBe("maintain");
   });
 
   it("deloads the slot's own shape when the last session was logged in another", () => {
@@ -121,6 +157,7 @@ describe("resolveSession", () => {
     const resolved = resolveSession({
       historyBySlot: () => [repsCarry],
       isDeloadWeek: true,
+      isFirstWeekBack: false,
       template: { ...template, slots: [carrySlot] },
       weekInBlock: 4,
     });
@@ -159,6 +196,7 @@ describe("resolveSession", () => {
     const resolved = resolveSession({
       historyBySlot: noHistory,
       isDeloadWeek: false,
+      isFirstWeekBack: false,
       template: rotating,
       weekInBlock: 1,
     });
@@ -207,6 +245,7 @@ describe("resolveSession", () => {
       alternativeId: "hike",
       historyBySlot: noHistory,
       isDeloadWeek: false,
+      isFirstWeekBack: false,
       template: chooseable,
       weekInBlock: 1,
     });
