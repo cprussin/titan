@@ -1,6 +1,7 @@
 import type { Db } from "@titan/db/client";
 import { getProgramVersion } from "@titan/db/program-versions";
 import type { WorkoutSession } from "@titan/domain/workout-session";
+import { slotLoading } from "@titan/program-engine/adapt-slot";
 import type { NextAdaptation } from "@titan/program-engine/next-adaptations";
 import { projectNextAdaptations } from "@titan/program-engine/next-adaptations";
 import { nextTraining } from "@titan/program-engine/next-training";
@@ -50,17 +51,17 @@ export const nextSessionAdaptations = async (
         blockStartWeek(programVersion, session.blockId) +
         session.weekNumber -
         1;
-      return projectNextAdaptations(
-        slots,
-        historyLookup(history),
-        (slotId) =>
-          nextTraining(
-            programVersion,
-            absoluteWeek,
-            session.dayOfWeek,
-            slotId,
-          ) ?? PROGRAM_END,
-      );
+      return projectNextAdaptations(slots, historyLookup(history), (slotId) => {
+        const next = nextTraining(
+          programVersion,
+          absoluteWeek,
+          session.dayOfWeek,
+          slotId,
+        );
+        return next === undefined
+          ? PROGRAM_END
+          : slotLoading(next.position, next.template, slotId);
+      });
     }
   }
 };

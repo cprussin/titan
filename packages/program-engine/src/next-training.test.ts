@@ -70,22 +70,28 @@ const programVersion: ProgramVersion = {
 
 describe("nextTraining", () => {
   it("finds a later day of the same week", () => {
-    expect(nextTraining(programVersion, 3, 1, "squat")?.weekInBlock).toBe(3);
+    expect(
+      nextTraining(programVersion, 3, 1, "squat")?.position.weekInBlock,
+    ).toBe(3);
   });
 
   it("moves to the following week after the slot's last day", () => {
     expect(nextTraining(programVersion, 3, 5, "squat")).toMatchObject({
-      isDeloadWeek: true,
-      weekInBlock: 4,
+      position: { isDeloadWeek: true, weekInBlock: 4 },
+      template: { id: "lower" },
     });
   });
 
   it("skips weeks whose rotation leaves the slot out", () => {
-    expect(nextTraining(programVersion, 3, 3, "press")?.weekInBlock).toBe(5);
+    expect(
+      nextTraining(programVersion, 3, 3, "press")?.position.weekInBlock,
+    ).toBe(5);
   });
 
   it("counts every alternative a session offers", () => {
-    expect(nextTraining(programVersion, 4, 6, "hike")?.weekInBlock).toBe(5);
+    expect(
+      nextTraining(programVersion, 4, 6, "hike")?.position.weekInBlock,
+    ).toBe(5);
   });
 
   it("returns undefined when the program ends first", () => {
