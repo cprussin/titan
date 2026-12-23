@@ -10,6 +10,7 @@
   "exports": {
     "./deload": "./src/deload.ts",
     "./estimate-duration": "./src/estimate-duration.ts",
+    "./hold": "./src/hold.ts",
     "./note": "./src/note.ts",
     "./outcome": "./src/outcome.ts",
     "./progress-exercise": "./src/progress-exercise.ts",

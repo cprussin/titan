@@ -80,6 +80,7 @@ const resolvePlanned = (
     const resolved = resolveSession({
       historyBySlot: input.historyBySlot,
       isDeloadWeek: position.isDeloadWeek,
+      isFirstWeekBack: position.isFirstWeekBack,
       template,
       weekInBlock: position.weekInBlock,
     });

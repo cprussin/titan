@@ -111,7 +111,8 @@ export const weekTemplateSchema = z.object({
 export type WeekTemplate = z.infer<typeof weekTemplateSchema>;
 
 export const trainingBlockSchema = z.object({
-  /** Insert a deload every N training weeks (e.g. 4 → every 4th week). Absent
+  /** Insert a deload every N training weeks (e.g. 4 → every 4th week). The
+   *  week after repeats the pre-deload loads before progression resumes. Absent
    *  means no scheduled deload. */
   deloadEveryWeeks: z.number().int().positive().optional(),
   durationWeeks: z.number().int().positive(),

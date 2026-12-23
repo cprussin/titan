@@ -149,6 +149,7 @@ export const planDay = (
         alternativeId,
         historyBySlot,
         isDeloadWeek: position.isDeloadWeek,
+        isFirstWeekBack: position.isFirstWeekBack,
         template,
         weekInBlock: position.weekInBlock,
       });

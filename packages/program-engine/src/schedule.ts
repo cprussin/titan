@@ -12,6 +12,8 @@ import type {
 export type ProgramPosition = {
   block: TrainingBlock;
   isDeloadWeek: boolean;
+  /** The week straight after a deload, which holds the pre-deload loads. */
+  isFirstWeekBack: boolean;
   /** `undefined` on a rest day (no session scheduled for this weekday). */
   sessionTemplateId: string | undefined;
   /** 1-based week within the block. */
@@ -38,9 +40,10 @@ export const resolvePosition = (
     );
     return {
       block,
-      isDeloadWeek:
-        block.deloadEveryWeeks !== undefined &&
-        weekInBlock % block.deloadEveryWeeks === 0,
+      isDeloadWeek: isDeload(located),
+      isFirstWeekBack:
+        !isDeload(located) &&
+        isDeload(locateBlock(programVersion.blocks, absoluteWeek - 1)),
       sessionTemplateId: day?.sessionTemplateId,
       weekInBlock,
     };
@@ -92,14 +95,20 @@ export const rescheduleMissed = (
   );
 };
 
+type LocatedWeek = { block: TrainingBlock; weekInBlock: number };
+
+const isDeload = (located: LocatedWeek | undefined): boolean =>
+  located?.block.deloadEveryWeeks !== undefined &&
+  located.weekInBlock % located.block.deloadEveryWeeks === 0;
+
 const locateBlock = (
   blocks: readonly TrainingBlock[],
   absoluteWeek: number,
-): { block: TrainingBlock; weekInBlock: number } | undefined => {
+): LocatedWeek | undefined => {
   const step = (
     remainingBlocks: readonly TrainingBlock[],
     weekOffset: number,
-  ): { block: TrainingBlock; weekInBlock: number } | undefined => {
+  ): LocatedWeek | undefined => {
     const [head, ...tail] = remainingBlocks;
     if (head === undefined) {
       return undefined;
