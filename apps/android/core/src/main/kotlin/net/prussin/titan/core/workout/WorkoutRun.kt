@@ -364,12 +364,15 @@ fun effortTarget(prescription: Prescription): EffortTarget? =
         is Prescription.Strength, is Prescription.Bodyweight, is Prescription.Band -> null
     }
 
-/** Rest after a set: timed conditioning's own rest, else the role's default. */
-fun restSeconds(exercise: PrescribedExercise): Int =
-    when (val prescription = exercise.prescription) {
+/** Rest after a set: the prescription's own rest when it has one, else the role's default. */
+fun restSeconds(exercise: PrescribedExercise): Int {
+    val roleRest = if (exercise.role == "primary") 150 else 90
+    return when (val prescription = exercise.prescription) {
         is Prescription.TimedEffort -> prescription.restSec.toInt()
-        else -> if (exercise.role == "primary") 150 else 90
+        is Prescription.TimedHold -> prescription.restSec?.toInt() ?: roleRest
+        else -> roleRest
     }
+}
 
 /** What a set records for each kind of set-based work (`setMetrics`). */
 fun setMetrics(

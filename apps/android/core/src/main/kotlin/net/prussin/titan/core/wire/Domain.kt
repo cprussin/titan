@@ -103,6 +103,7 @@ sealed interface Prescription {
         val holdSec: Double,
         val addedWeight: Double? = null,
         val unit: LoadUnit = LoadUnit.LB,
+        val restSec: Double? = null,
     ) : Timed
 
     @Serializable

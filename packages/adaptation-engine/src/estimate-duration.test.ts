@@ -17,6 +17,14 @@ describe("estimatePrescriptionMinutes", () => {
     ).toBe(12);
   });
 
+  it("budgets a hold that prescribes its rest by its holds and their rest", () => {
+    expect(
+      estimatePrescriptionMinutes(
+        Prescription.TimedHold({ holdSec: 100, restSec: 180, sets: 3 }),
+      ),
+    ).toBe(14);
+  });
+
   it("budgets a timed carry by its working sets", () => {
     expect(
       estimatePrescriptionMinutes(

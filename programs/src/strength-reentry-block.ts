@@ -5,6 +5,7 @@ import type {
   TrainingBlock,
 } from "@titan/domain/program";
 import { ProgressionPolicy } from "@titan/domain/progression-policy";
+import { plankSlot } from "./plank";
 
 /**
  * The **Strength Reentry** block — the first four weeks of Athletic Health
@@ -69,14 +70,6 @@ const rpe7StepLb = (sets: number, reps: number): ProgressionPolicy =>
     bands: [{ increment: 5, maxRpe: 7 }],
     reps,
     sets,
-  });
-
-const plankProgression = (sets: number): ProgressionPolicy =>
-  ProgressionPolicy.TimedHold({
-    addWeightAfterSec: 120,
-    holdIncrementSec: 10,
-    sets,
-    startSec: 60,
   });
 
 const easyRowFinisher = (id: string): ExerciseSlot => ({
@@ -193,14 +186,7 @@ const fullBodyB: readonly ExerciseSlot[] = [
     progression: rpe7StepLb(2, 8),
     role: "accessory",
   },
-  {
-    base: Prescription.TimedHold({ holdSec: 60, sets: 2, unit: "kg" }),
-    exerciseId: "plank",
-    generateWarmup: false,
-    id: "ahf-plank",
-    progression: plankProgression(2),
-    role: "accessory",
-  },
+  plankSlot(2),
   easyRowFinisher("ahf-reentry-full-body-b-finisher"),
 ];
 
@@ -311,14 +297,7 @@ const fullBodyBWeek3: readonly ExerciseSlot[] = [
     progression: rpe7StepLb(3, 8),
     role: "accessory",
   },
-  {
-    base: Prescription.TimedHold({ holdSec: 60, sets: 3, unit: "kg" }),
-    exerciseId: "plank",
-    generateWarmup: false,
-    id: "ahf-plank",
-    progression: plankProgression(3),
-    role: "accessory",
-  },
+  plankSlot(3),
 ];
 
 const week4Lower: readonly ExerciseSlot[] = [
@@ -373,14 +352,7 @@ const week4Lower: readonly ExerciseSlot[] = [
     }),
     role: "accessory",
   },
-  {
-    base: Prescription.TimedHold({ holdSec: 60, sets: 2, unit: "kg" }),
-    exerciseId: "plank",
-    generateWarmup: false,
-    id: "ahf-plank",
-    progression: plankProgression(2),
-    role: "accessory",
-  },
+  plankSlot(2),
   easyRowFinisher("ahf-reentry-week4-lower-finisher"),
 ];
 

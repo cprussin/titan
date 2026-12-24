@@ -280,3 +280,80 @@ describe("resolveSession", () => {
     ).toEqual(["hike"]);
   });
 });
+
+describe("resolveSession on a weighted hold that plateaued before its ladder", () => {
+  const plankSlot: ExerciseSlot = {
+    base: Prescription.TimedHold({ holdSec: 60, sets: 3, unit: "kg" }),
+    exerciseId: "plank",
+    generateWarmup: false,
+    id: "plank",
+    progression: ProgressionPolicy.TimedHold({
+      addWeightAfterSec: 120,
+      holdIncrementSec: 10,
+      sets: 3,
+      startSec: 60,
+      weighted: { holdIncrementSec: 5, restSec: 180, startSec: 100 },
+    }),
+    role: "accessory",
+  };
+
+  const heldFor = (seconds: readonly number[]): ExerciseResult => ({
+    exerciseId: "plank",
+    id: "r-plank",
+    prescription: Prescription.TimedHold({
+      addedWeight: 10,
+      holdSec: 120,
+      sets: 3,
+      unit: "kg",
+    }),
+    sets: seconds.map((holdSec, setIndex) => ({
+      addedWeight: 10,
+      completed: true,
+      holdSec,
+      setIndex,
+    })),
+    slotId: "plank",
+  });
+
+  const prescribe = (
+    last: ExerciseResult,
+    week: { isDeloadWeek: boolean; isFirstWeekBack: boolean },
+  ) =>
+    resolveSession({
+      ...week,
+      historyBySlot: () => [last],
+      template: { ...template, slots: [plankSlot] },
+      weekInBlock: 1,
+    }).prescribedExercises[0]?.prescription;
+
+  const plank = (holdSec: number, sets: number) =>
+    Prescription.TimedHold({
+      addedWeight: 10,
+      holdSec,
+      restSec: 180,
+      sets,
+      unit: "kg",
+    });
+
+  it.each([
+    ["a training week", false, false, 3],
+    ["a deload week", true, false, 2],
+    ["the week after a deload", false, true, 3],
+  ])(
+    "restarts at the ladder's first rung in %s",
+    (_, isDeloadWeek, isFirstWeekBack, sets) => {
+      expect(
+        prescribe(heldFor([120, 120, 70]), { isDeloadWeek, isFirstWeekBack }),
+      ).toEqual(plank(100, sets));
+    },
+  );
+
+  it("holds a completed ceiling the week after a deload", () => {
+    expect(
+      prescribe(heldFor([120, 120, 120]), {
+        isDeloadWeek: false,
+        isFirstWeekBack: true,
+      }),
+    ).toEqual(plank(120, 3));
+  });
+});

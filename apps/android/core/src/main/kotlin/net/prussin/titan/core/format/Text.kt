@@ -38,7 +38,7 @@ fun prescriptionParts(prescription: Prescription): PrescriptionParts =
             PrescriptionParts(
                 "${prescription.sets}× ${jsNumber(prescription.holdSec)}s hold" +
                     addedLoad(prescription.addedWeight, prescription.unit),
-                null,
+                prescription.restSec?.let { "${formatClock(it)} rest" },
             )
         }
 

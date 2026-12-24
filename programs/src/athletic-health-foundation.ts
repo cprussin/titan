@@ -6,6 +6,7 @@ import type {
   SessionTemplate,
 } from "@titan/domain/program";
 import { ProgressionPolicy } from "@titan/domain/progression-policy";
+import { plankSlot } from "./plank";
 import {
   strengthReentryBlock,
   strengthReentrySessionTemplates,
@@ -102,19 +103,7 @@ export const heavyLower: SessionTemplate = {
       }),
       role: "accessory",
     },
-    {
-      base: Prescription.TimedHold({ holdSec: 60, sets: 3, unit: "kg" }),
-      exerciseId: "plank",
-      generateWarmup: false,
-      id: "ahf-plank",
-      progression: ProgressionPolicy.TimedHold({
-        addWeightAfterSec: 120,
-        holdIncrementSec: 10,
-        sets: 3,
-        startSec: 60,
-      }),
-      role: "accessory",
-    },
+    plankSlot(3),
     {
       base: Prescription.TimedCardio({
         durationSec: 600,

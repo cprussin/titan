@@ -101,6 +101,17 @@ describe("prescriptionSchema", () => {
     ).toBe("lb");
   });
 
+  it("parses a timed-hold prescription with its own rest", () => {
+    const value = Prescription.TimedHold({
+      addedWeight: 10,
+      holdSec: 100,
+      restSec: 180,
+      sets: 3,
+      unit: "kg",
+    });
+    expect(prescriptionSchema.parse(value)).toEqual(value);
+  });
+
   it("parses a timed-effort prescription", () => {
     const value = Prescription.TimedEffort({
       restSec: 75,

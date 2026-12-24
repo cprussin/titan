@@ -138,21 +138,29 @@ describe(WorkoutExecution, () => {
     expect(overview.getByText("2,000 m")).toBeInTheDocument();
   });
 
-  it("rests for the time timed-effort work prescribes between its bouts", () => {
-    renderScreen({
-      prescribedExercises: [
-        prescribed(
-          "slot-1",
-          "burpee",
-          Prescription.TimedEffort({ restSec: 75, sets: 6, workSec: 45 }),
-        ),
-      ],
-    });
-    pickRpe(8);
-    fireEvent.click(screen.getByRole("button", { name: "Log set" }));
-    expect(screen.getByText("Rest")).toBeInTheDocument();
-    expect(screen.getByText("1:15")).toBeInTheDocument();
-  });
+  it.each([
+    [
+      "timed-effort work",
+      Prescription.TimedEffort({ restSec: 75, sets: 6, workSec: 45 }),
+      "1:15",
+    ],
+    [
+      "a weighted hold",
+      Prescription.TimedHold({ holdSec: 100, restSec: 180, sets: 3 }),
+      "3:00",
+    ],
+  ])(
+    "rests for the time %s prescribes between its sets",
+    (_, prescription, rest) => {
+      renderScreen({
+        prescribedExercises: [prescribed("slot-1", "timed", prescription)],
+      });
+      pickRpe(8);
+      fireEvent.click(screen.getByRole("button", { name: "Log set" }));
+      expect(screen.getByText("Rest")).toBeInTheDocument();
+      expect(screen.getByText(rest)).toBeInTheDocument();
+    },
+  );
 
   it("saves the sets logged so far as each set is logged", () => {
     const { saved } = renderScreen();

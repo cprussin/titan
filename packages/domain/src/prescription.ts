@@ -62,6 +62,8 @@ const timedHoldSchema = z.object({
    *  {@link unit}. */
   addedWeight: z.number().nonnegative().optional(),
   holdSec: z.number().positive(),
+  /** The prescribed rest between holds. Absent means the slot role's default. */
+  restSec: z.number().nonnegative().optional(),
   sets: z.number().int().positive(),
   type: z.literal("timed-hold"),
   /** The unit `addedWeight` is in. Plates come off the same tree as the

@@ -202,6 +202,35 @@ describe("foundation block aesthetic accessories", () => {
   });
 });
 
+describe("plank", () => {
+  it("climbs one weighted ladder wherever the shared slot appears", () => {
+    // History is keyed by slot id, so every block must progress it alike.
+    const planks = allSlots.filter((slot) => slot.id === "ahf-plank");
+    expect(planks).toHaveLength(6);
+    for (const { base, progression } of planks) {
+      expect(progression).toEqual({
+        addWeightAfterSec: 120,
+        holdIncrementSec: 10,
+        kind: "timed-hold",
+        sets: base.type === "timed-hold" ? base.sets : 0,
+        startSec: 60,
+        weighted: { holdIncrementSec: 5, restSec: 180, startSec: 100 },
+      });
+    }
+  });
+
+  it("leaves the side plank's progression alone", () => {
+    const sidePlank = allSlots.find((slot) => slot.exerciseId === "side-plank");
+    expect(sidePlank?.progression).toEqual({
+      addWeightAfterSec: 90,
+      holdIncrementSec: 10,
+      kind: "timed-hold",
+      sets: 3,
+      startSec: 45,
+    });
+  });
+});
+
 describe("farmer carry", () => {
   const slot = (): ExerciseSlot => {
     const found = allSlots.find((entry) => entry.exerciseId === "farmer-carry");
