@@ -34,6 +34,18 @@ class TextTest {
             ),
         )
         assertEquals(
+            "3× 100s hold +10 kg · 3:00 rest",
+            describePrescription(
+                Prescription.TimedHold(
+                    sets = 3,
+                    holdSec = 100.0,
+                    addedWeight = 10.0,
+                    unit = LoadUnit.KG,
+                    restSec = 180.0,
+                ),
+            ),
+        )
+        assertEquals(
             "6 × 45s · 1:15 rest",
             describePrescription(Prescription.TimedEffort(sets = 6, workSec = 45.0, restSec = 75.0)),
         )

@@ -2,11 +2,16 @@ import { deloadPrescription } from "@titan/adaptation-engine/deload";
 import { holdPreDeload } from "@titan/adaptation-engine/hold";
 import type { AdaptationOutcome } from "@titan/adaptation-engine/outcome";
 import { progressExercise } from "@titan/adaptation-engine/progress-exercise";
+import type { LadderRepeat } from "@titan/adaptation-engine/weighted-ladder";
+import { repeatOnLadder } from "@titan/adaptation-engine/weighted-ladder";
 import type { AdaptationAction } from "@titan/domain/adaptation-decision";
 import type { Prescription } from "@titan/domain/prescription";
 import type { ExerciseSlot, SessionTemplate } from "@titan/domain/program";
 import type { ExerciseResult } from "@titan/domain/result";
 import type { ProgramPosition } from "./schedule";
+
+const DELOAD_EXPLANATION =
+  "Deload week: holding the load and cutting volume by ~40–50% while keeping the movement.";
 
 /** A progression/deload decision for one slot, ready for the app to persist as
  *  an `AdaptationDecision` (it adds ids, user, and timestamps). */
@@ -83,25 +88,28 @@ const deloadSlot = (
   slot: ExerciseSlot,
   history: readonly ExerciseResult[],
 ): AdaptedSlot => {
-  const held = heldPrescription(slot.base, history.at(-1)?.prescription);
+  const { prescription, restart } = heldTarget(slot, history.at(-1));
   return {
     decision: {
       action: "deload",
       details: undefined,
       exerciseId: slot.exerciseId,
-      explanation:
-        "Deload week: holding the load and cutting volume by ~40–50% while keeping the movement.",
+      explanation: [DELOAD_EXPLANATION, restart]
+        .filter((line) => line !== undefined)
+        .join(" "),
       slotId: slot.id,
     },
-    prescription: deloadPrescription(held),
+    prescription: deloadPrescription(prescription),
   };
 };
 
 /** What a deload week holds: the last session's prescription, unless it was
  *  logged in a different shape than the slot now prescribes (a carry recorded
  *  as reps before it was prescribed by time) — then the slot's base. */
-const heldPrescription = (
-  base: Prescription,
-  last: Prescription | undefined,
-): Prescription =>
-  last === undefined || last.type !== base.type ? base : last;
+const heldTarget = (
+  slot: ExerciseSlot,
+  last: ExerciseResult | undefined,
+): LadderRepeat =>
+  last === undefined || last.prescription.type !== slot.base.type
+    ? { prescription: slot.base, restart: undefined }
+    : repeatOnLadder(slot.progression, last, last.prescription);

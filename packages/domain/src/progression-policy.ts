@@ -53,6 +53,16 @@ const amrapSchema = z.object({
 
 export type AmrapPolicy = z.infer<typeof amrapSchema>;
 
+/** Double progression for a weighted hold: each weight increase resets the hold
+ *  to `startSec`, which then climbs by `holdIncrementSec` per completed session
+ *  back to the policy's `addWeightAfterSec` before weight goes on again. */
+const weightedLadderSchema = z.object({
+  holdIncrementSec: z.number().positive(),
+  /** Rest between weighted holds. */
+  restSec: z.number().positive(),
+  startSec: z.number().positive(),
+});
+
 const timedHoldSchema = z.object({
   /** Once the hold reaches this duration, progress by adding weight instead. */
   addWeightAfterSec: z.number().positive(),
@@ -60,6 +70,9 @@ const timedHoldSchema = z.object({
   kind: z.literal("timed-hold"),
   sets: z.number().int().positive(),
   startSec: z.number().positive(),
+  /** How the hold progresses once weighted. Absent, it stays at the ceiling and
+   *  adds weight every completed session. */
+  weighted: weightedLadderSchema.optional(),
 });
 
 export type TimedHoldPolicy = z.infer<typeof timedHoldSchema>;

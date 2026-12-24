@@ -40,6 +40,23 @@ Training loads, deload timing, progression, and safety decisions are **rules**,
 never AI. AI (future) may summarize and explain trends, but it never decides a
 load. See the spec's "AI Usage" section.
 
+## Weighted holds
+
+A timed hold whose policy has a `weighted` ladder uses double progression once
+it carries added weight. The plank (`programs/src/plank.ts`):
+
+| Last session | Next prescription |
+| --- | --- |
+| Every set held, below 120s | +5s per set, same weight |
+| Every set held at 120s | +1 plate step (2.5 kg), back to 100s |
+| Any set short | Same duration, same weight |
+| Missed 120s before the ladder existed | 100s, same weight |
+
+- Weighted holds prescribe their own rest (`restSec`, 180s); clients time it in
+  place of the role default.
+- A deload holds the current rung on fewer sets, and the week after repeats it
+  in full.
+
 ## Layering
 
 ```

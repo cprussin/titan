@@ -18,8 +18,9 @@ export type PrescriptionParts = {
 
 /**
  * The target for a prescription, as a primary line plus an optional recovery
- * clause. Pure; exhaustive over prescription types. Only interval work carries
- * a recovery clause; everything else keeps its whole target on `primary`.
+ * clause. Pure; exhaustive over prescription types. Only work that
+ * prescribes its own rest carries a recovery clause; everything else keeps its
+ * whole target on `primary`.
  */
 export const prescriptionParts = (
   prescription: Prescription,
@@ -48,7 +49,10 @@ export const prescriptionParts = (
       const added = addedLoad(prescription.addedWeight, prescription.unit);
       return {
         primary: `${prescription.sets}× ${prescription.holdSec}s hold${added}`,
-        recovery: undefined,
+        recovery:
+          prescription.restSec === undefined
+            ? undefined
+            : `${formatClock(prescription.restSec)} rest`,
       };
     }
     case "timed-carry": {

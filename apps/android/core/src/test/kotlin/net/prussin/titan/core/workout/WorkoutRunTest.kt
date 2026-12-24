@@ -142,9 +142,12 @@ class WorkoutRunTest {
     }
 
     @Test
-    fun `rests timed effort on its own rest`() {
+    fun `rests on the prescription's own rest when it has one`() {
         val effort = squat.copy(prescription = Prescription.TimedEffort(sets = 3, workSec = 30.0, restSec = 45.0))
         assertEquals(45, restSeconds(effort))
+        val hold = row.copy(prescription = Prescription.TimedHold(sets = 3, holdSec = 100.0, restSec = 180.0))
+        assertEquals(180, restSeconds(hold))
+        assertEquals(90, restSeconds(row.copy(prescription = Prescription.TimedHold(sets = 3, holdSec = 60.0))))
         assertEquals(90, restSeconds(row))
         assertEquals(150, restSeconds(squat))
     }

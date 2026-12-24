@@ -20,6 +20,9 @@ const holdResult = (
     held?: number;
     addedWeight?: number;
     heldWith?: number;
+    lastHeld?: number;
+    restSec?: number;
+    sets?: number;
     unit?: LoadUnit;
   } = {},
 ): ExerciseResult => ({
@@ -29,13 +32,17 @@ const holdResult = (
     ...(opts.addedWeight === undefined
       ? {}
       : { addedWeight: opts.addedWeight }),
+    ...(opts.restSec === undefined ? {} : { restSec: opts.restSec }),
     holdSec,
-    sets: 3,
+    sets: opts.sets ?? 3,
     unit: opts.unit ?? "kg",
   }),
-  sets: Array.from({ length: 3 }, (_, setIndex) => ({
+  sets: Array.from({ length: opts.sets ?? 3 }, (_, setIndex) => ({
     completed: true,
-    holdSec: opts.held ?? holdSec,
+    holdSec:
+      setIndex === 2 && opts.lastHeld !== undefined
+        ? opts.lastHeld
+        : (opts.held ?? holdSec),
     setIndex,
     ...(opts.heldWith === undefined ? {} : { addedWeight: opts.heldWith }),
   })),
@@ -102,5 +109,101 @@ describe("progressTimedHold", () => {
     ]);
     expect(outcome.action).toBe("repeat");
     expect(outcome.prescription).toMatchObject({ holdSec: 70 });
+  });
+});
+
+describe("progressTimedHold with a weighted ladder", () => {
+  const laddered = ProgressionPolicy.TimedHold({
+    addWeightAfterSec: 120,
+    holdIncrementSec: 10,
+    sets: 3,
+    startSec: 60,
+    weighted: { holdIncrementSec: 5, restSec: 180, startSec: 100 },
+  });
+
+  const weightedHold = (holdSec: number, addedWeight: number) =>
+    Prescription.TimedHold({
+      addedWeight,
+      holdSec,
+      restSec: 180,
+      sets: 3,
+      unit: "kg",
+    });
+
+  const next = (last: ExerciseResult) =>
+    progressTimedHold(laddered, base, [last]);
+
+  it("builds an unweighted hold as before, with no prescribed rest", () => {
+    expect(next(holdResult(60)).prescription).toEqual(
+      Prescription.TimedHold({ holdSec: 70, sets: 3, unit: "kg" }),
+    );
+  });
+
+  it("resets the hold when the first weight goes on", () => {
+    expect(next(holdResult(120))).toMatchObject({
+      action: "increase-load",
+      prescription: weightedHold(100, 2.5),
+    });
+  });
+
+  it.each([
+    [100, 105],
+    [105, 110],
+    [110, 115],
+    [115, 120],
+  ])("extends a completed weighted %ds hold to %ds", (from, to) => {
+    expect(
+      next(holdResult(from, { addedWeight: 10, restSec: 180 })),
+    ).toMatchObject({
+      action: "increase-duration",
+      prescription: weightedHold(to, 10),
+    });
+  });
+
+  it("adds weight and resets the hold once every set reaches the ceiling", () => {
+    expect(
+      next(holdResult(120, { addedWeight: 10, restSec: 180 })),
+    ).toMatchObject({
+      action: "increase-load",
+      details: { addedWeight: 12.5, holdSec: 100 },
+      prescription: weightedHold(100, 12.5),
+    });
+  });
+
+  it.each([110, 120])(
+    "repeats a missed %ds rung at the same weight",
+    (holdSec) => {
+      expect(
+        next(
+          holdResult(holdSec, { addedWeight: 10, lastHeld: 70, restSec: 180 }),
+        ),
+      ).toMatchObject({
+        action: "repeat",
+        prescription: weightedHold(holdSec, 10),
+      });
+    },
+  );
+
+  it("restarts a ceiling missed before the ladder at its first rung", () => {
+    const outcome = next(holdResult(120, { addedWeight: 10, lastHeld: 70 }));
+    expect(outcome).toMatchObject({
+      action: "repeat",
+      details: { holdSec: 100 },
+      prescription: weightedHold(100, 10),
+    });
+    expect(outcome.explanation).toBe(
+      "Restart at 100s with 180s rest and build back to 120s at the same weight. End each set as soon as your lower back starts to sag, and log that time.",
+    );
+  });
+
+  it("does not let a deload's reduced sets earn a step", () => {
+    const outcome = next(
+      holdResult(120, { addedWeight: 10, restSec: 180, sets: 2 }),
+    );
+    expect(outcome).toMatchObject({
+      action: "repeat",
+      prescription: weightedHold(120, 10),
+    });
+    expect(outcome.explanation).toContain("reduced sets");
   });
 });

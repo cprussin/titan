@@ -361,13 +361,28 @@ const ProgressBar = ({
   </div>
 );
 
-/** How long to rest after a set. Work that prescribes its own rest — timed
- *  conditioning, where the rest is part of the dose — is timed on that; the rest
- *  of the room gets the role's default. */
-const restSeconds = (prescribed: PrescribedExercise): number =>
-  prescribed.prescription.type === "timed-effort"
-    ? prescribed.prescription.restSec
-    : roleRestSeconds(prescribed.role);
+/** How long to rest after a set: the prescription's own rest when it has one
+ *  (timed conditioning, weighted holds), otherwise the role's default. */
+const restSeconds = ({ prescription, role }: PrescribedExercise): number => {
+  switch (prescription.type) {
+    case "timed-effort": {
+      return prescription.restSec;
+    }
+    case "timed-hold": {
+      return prescription.restSec ?? roleRestSeconds(role);
+    }
+    case "strength":
+    case "bodyweight":
+    case "band":
+    case "timed-carry":
+    case "timed-cardio":
+    case "distance-cardio":
+    case "intervals":
+    case "circuit": {
+      return roleRestSeconds(role);
+    }
+  }
+};
 
 const roleRestSeconds = (role: PrescribedExercise["role"]): number =>
   role === "primary" ? 150 : 90;

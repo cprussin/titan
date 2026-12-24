@@ -55,6 +55,17 @@ describe("progressionPolicySchema", () => {
     expect(progressionPolicySchema.parse(value)).toEqual(value);
   });
 
+  it("parses a timed-hold policy with a weighted ladder", () => {
+    const value = ProgressionPolicy.TimedHold({
+      addWeightAfterSec: 120,
+      holdIncrementSec: 10,
+      sets: 3,
+      startSec: 60,
+      weighted: { holdIncrementSec: 5, restSec: 180, startSec: 100 },
+    });
+    expect(progressionPolicySchema.parse(value)).toEqual(value);
+  });
+
   it("parses an rpe-banded policy", () => {
     const value = ProgressionPolicy.RpeBanded({
       bands: [

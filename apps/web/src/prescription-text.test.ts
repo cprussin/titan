@@ -67,6 +67,20 @@ describe("describePrescription", () => {
     ).toBe("3× 120s hold +5 kg");
   });
 
+  it("describes a hold that prescribes its rest, with the rest alongside", () => {
+    expect(
+      describePrescription(
+        Prescription.TimedHold({
+          addedWeight: 10,
+          holdSec: 100,
+          restSec: 180,
+          sets: 3,
+          unit: "kg",
+        }),
+      ),
+    ).toBe("3× 100s hold +10 kg · 3:00 rest");
+  });
+
   it("describes timed-effort work by its bouts, with the rest alongside", () => {
     expect(
       describePrescription(

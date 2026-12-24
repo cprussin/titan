@@ -15,7 +15,8 @@
     "./outcome": "./src/outcome.ts",
     "./progress-exercise": "./src/progress-exercise.ts",
     "./session-adaptation": "./src/session-adaptation.ts",
-    "./weekly-adaptation": "./src/weekly-adaptation.ts"
+    "./weekly-adaptation": "./src/weekly-adaptation.ts",
+    "./weighted-ladder": "./src/weighted-ladder.ts"
   },
   "files": [
     "src/**/*"

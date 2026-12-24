@@ -5,6 +5,7 @@ import type { ExerciseResult } from "@titan/domain/result";
 import { completedAddedWeight, completedWeight } from "./history";
 import type { AdaptationOutcome } from "./outcome";
 import { progressExercise } from "./progress-exercise";
+import { repeatOnLadder } from "./weighted-ladder";
 
 /**
  * The week-after-a-deload hold: repeat the last full-volume session at the load
@@ -27,12 +28,26 @@ export const holdPreDeload = (
     ) ?? comparable.at(-1);
   return held === undefined
     ? progressExercise(policy, base, [])
-    : {
-        action: "repeat",
-        explanation:
-          "First week back after a deload: repeating the pre-deload target at full volume before progressing again.",
-        prescription: atVolume(worked(held), volume(base)),
-      };
+    : repeatHeld(policy, held, volume(base));
+};
+
+const repeatHeld = (
+  policy: ProgressionPolicy,
+  held: ExerciseResult,
+  count: number,
+): AdaptationOutcome => {
+  const { prescription, restart } = repeatOnLadder(
+    policy,
+    held,
+    atVolume(worked(held), count),
+  );
+  return {
+    action: "repeat",
+    explanation:
+      restart ??
+      "First week back after a deload: repeating the pre-deload target at full volume before progressing again.",
+    prescription,
+  };
 };
 
 /** The count a deload cuts — sets, intervals, or rounds. Steady cardio has none
